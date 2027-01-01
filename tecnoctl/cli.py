@@ -154,6 +154,11 @@ def _parser():
     arm.add_argument("--exclude-open", action="store_true")
     disarm = commands.add_parser("disarm", help="disarm one or more programs")
     disarm.add_argument("programs", nargs="+", type=_one_based, metavar="PROGRAM")
+    partial = commands.add_parser("partial", help="start partial arming for a program")
+    partial.add_argument("program", type=_one_based)
+    partial_end = commands.add_parser("partial-end", help="end partial arming for a program")
+    partial_end.add_argument("program", type=_one_based)
+    commands.add_parser("mem-clear", help="clear alarm memory")
     remote_on = commands.add_parser("remote-on", help="turn a remote control on")
     remote_on.add_argument("remote", type=_one_based)
     remote_off = commands.add_parser("remote-off", help="turn a remote control off")
@@ -267,6 +272,16 @@ def _run_action(alarm, args):
                     print(f"program {program + 1} disarmed", flush=True)
             except (OSError, ProtocolError, ValueError) as exc:
                 raise ProtocolError(f"program {program + 1}: {exc}") from exc
+    elif args.command in ("partial", "partial-end"):
+        if args.command == "partial":
+            alarm.partial(args.program)
+            print(f"program {args.program + 1} partial arming started")
+        else:
+            alarm.partial_end(args.program)
+            print(f"program {args.program + 1} partial arming ended")
+    elif args.command == "mem-clear":
+        alarm.mem_clear()
+        print("alarm memory cleared")
     elif args.command in ("remote-on", "remote-off"):
         enabled = args.command == "remote-on"
         alarm.remote(args.remote, enabled)

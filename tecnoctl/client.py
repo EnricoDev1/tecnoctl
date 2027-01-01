@@ -829,6 +829,27 @@ class AlarmClient:
         self._priority()
         self._operation(4, program)
 
+    def partial(self, program):
+        """Start partial arming for a program (operation 7)."""
+        self._check_target("program", program)
+        if program + 1 not in self.permissions()["programs"]:
+            raise ProtocolError(f"access code cannot control program {program + 1}")
+        self._priority()
+        self._operation(7, program)
+
+    def partial_end(self, program):
+        """End partial arming for a program (operation 8)."""
+        self._check_target("program", program)
+        if program + 1 not in self.permissions()["programs"]:
+            raise ProtocolError(f"access code cannot control program {program + 1}")
+        self._priority()
+        self._operation(8, program)
+
+    def mem_clear(self):
+        """Clear alarm memory (operation 16)."""
+        self._priority()
+        self._operation(16, 0)
+
     def remote(self, remote, turn_on):
         self._check_target("remote", remote)
         if self.permissions()["remote_access"] is False:
