@@ -66,6 +66,41 @@ class ProtocolTest(unittest.TestCase):
                 _parser().parse_args(["panel", "arm", "2", "3"]),
             )
 
+    def test_cli_partial_and_mem_clear(self):
+        alarm = type("Alarm", (), {})()
+        alarm.calls = []
+        alarm.partial = lambda program: alarm.calls.append(("partial", program))
+        alarm.partial_end = lambda program: alarm.calls.append(("partial_end", program))
+        alarm.mem_clear = lambda: alarm.calls.append(("mem_clear",))
+
+        output = StringIO()
+        with redirect_stdout(output):
+            _run_action(
+                alarm,
+                _parser().parse_args(["panel", "partial", "2"]),
+            )
+            _run_action(
+                alarm,
+                _parser().parse_args(["panel", "partial-end", "2"]),
+            )
+            _run_action(
+                alarm,
+                _parser().parse_args(["panel", "mem-clear"]),
+            )
+
+        self.assertEqual(
+            alarm.calls,
+            [("partial", 1), ("partial_end", 1), ("mem_clear",)],
+        )
+        self.assertEqual(
+            output.getvalue().splitlines(),
+            [
+                "program 2 partial arming started",
+                "program 2 partial arming ended",
+                "alarm memory cleared",
+            ],
+        )
+
     def test_offline_protocol_and_decoders(self):
         self.assertEqual(_crc16(b"123456789"), 0x4B37)
         for model, (programs, remotes, *_limits) in MODEL_LIMITS.items():
